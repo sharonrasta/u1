@@ -1,0 +1,16 @@
+{
+  "meet": [
+    "wss://relay.primal.net",
+    "wss://nos.lol",
+    "mqtt+wss://broker.hivemq.com:8884/mqtt",
+    "wss://relay.nostr.net",
+    "mqtt+wss://broker.emqx.io:8084/mqtt",
+    "wss://nostr.mom",
+    "wss://relay.snort.social",
+    "wss://relay.mostro.network",
+    "mqtt+wss://test.mosquitto.org:8081/mqtt",
+    "wss://offchain.pub"
+  ],
+  "stun": ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"],
+  "relay": ["ssh://tcp@free.pinggy.io:443", "bore://bore.pub:7835"]
+}
