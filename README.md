@@ -5,7 +5,7 @@ Live camera, status and control of a Snapmaker U1 with the PAXX firmware, on you
 **[https://sharonrasta.github.io/u1/](https://sharonrasta.github.io/u1/)**
 
 1. On a Windows computer at home, open the address above and download the program.
-2. Open the file and click Install.
+2. Open the file and click Install. The browser or Windows may warn you, because the file is new and not signed: in the browser choose Keep, in Windows click More info, then Run anyway.
 3. Scan the code on the screen with your phone. The app opens, on iPhone and on Android.
 
 Nothing is installed on the printer. The computer has to be on, and during a print the program keeps it from falling asleep.
