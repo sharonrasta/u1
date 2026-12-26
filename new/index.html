@@ -7,18 +7,20 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="U1" />
     <script>
-      // The icon on an iPhone's home screen opens the address that this page has now, which holds the key to the printer.
-      // It does so only when the manifest names no address of its own.
-      if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
-        document.querySelector('link[rel=manifest]').href = './manifest-ios.webmanifest';
+      // The icon on an iPhone's home screen opens the address that this page has at that moment, and that holds the key to
+      // the printer. With a manifest it would open the address written there instead, which cannot know the key. Safari reads
+      // the first manifest it sees, at once and never again, so there it must not see one at all. The lines above and below
+      // tell it everything else. All others need the manifest.
+      if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: './manifest.webmanifest' }));
     </script>
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
     <title>U1</title>
-    <script type="module" crossorigin src="./assets/index-Co93M5UU.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CER7At6J.css">
+    <script type="module" crossorigin src="./assets/index-CLlQe52t.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-sidy_25P.css">
   </head>
   <body>
     <div id="root"></div>
