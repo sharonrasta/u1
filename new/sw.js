@@ -56,6 +56,12 @@ async function dropFiles(store) {
 
 // --- The printer's pages ---
 
+/**
+ * What such a page may do. All of them bring everything along that they need, so nothing in them has to reach another place.
+ * A file with a clever name could still slip a script into one of them, and this keeps it from sending anything away.
+ */
+const RULES = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+
 /** Pages in the frame, and whatever works for them. The app itself has no frames and no workers of its own. */
 const frames = new Map();
 
@@ -75,7 +81,10 @@ async function printerPage(e, url) {
   const page = await res.text();
   const first = page.match(/<head[^>]*>/i) ?? page.match(/<html[^>]*>/i) ?? page.match(/<!doctype[^>]*>/i);
   const at = first ? first.index + first[0].length : 0;
-  return new Response(`${page.slice(0, at)}<script>(${beforeThePage})(${JSON.stringify(root)})</script>${page.slice(at)}`, { status: res.status, headers: res.headers });
+  const headers = new Headers(res.headers);
+  headers.set('content-security-policy', RULES);
+  headers.set('referrer-policy', 'no-referrer');
+  return new Response(`${page.slice(0, at)}<script>(${beforeThePage})(${JSON.stringify(root)})</script>${page.slice(at)}`, { status: res.status, headers });
 }
 
 /** Asks the app to fetch something from the printer. The content is taken from it piece by piece, as it is needed. */
