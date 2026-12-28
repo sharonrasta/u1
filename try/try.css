@@ -214,14 +214,23 @@ header p,
   cursor: pointer;
   font-size: 0;
 }
+footer {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
 .quiet {
+  display: flex;
+  align-items: center;
   min-height: 48px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink-2);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -254,6 +263,57 @@ header p,
   margin-top: 10px;
   color: var(--ink);
 }
+/* What the slicer made: the picture reaches the edges of its card. */
+.result canvas {
+  display: block;
+  width: calc(100% + 24px);
+  margin: -12px -12px 16px;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  background: var(--control);
+}
+.heads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-block: 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.heads:empty,
+.result p:empty {
+  display: none;
+}
+.heads li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.heads i,
+#colours li {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border-radius: 9px;
+}
+#colours li {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+}
+.result .more {
+  color: var(--ink);
+}
+.more span {
+  display: block;
+}
+.more span + span {
+  margin-top: 4px;
+}
+
 #colours {
   display: flex;
   flex-wrap: wrap;
@@ -265,13 +325,6 @@ header p,
 #colours:empty {
   display: none;
 }
-#colours li {
-  width: 22px;
-  height: 22px;
-  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
-  border-radius: 11px;
-}
-
 .gauge {
   overflow: hidden;
   height: 8px;
@@ -285,6 +338,7 @@ header p,
   height: 100%;
   border-radius: 4px;
   background: var(--go);
+  transition: width 0.3s linear;
 }
 
 @media (max-width: 359px) {
