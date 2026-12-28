@@ -1,27 +1,30 @@
-// Two jobs. It keeps the app itself on the phone, so that it opens at once and can explain what is wrong when nothing
-// else works. And it lets the app show the printer's own pages in a frame: whatever such a page asks for is handed to
-// the app, because only the app has a connection to the printer. Nothing from the printer is ever stored here.
+// Three jobs. It keeps the app itself on the phone, so that it opens at once and can explain what is wrong when nothing
+// else works. It lets the app show the printer's own pages in a frame: whatever such a page asks for is handed to the app,
+// because only the app has a connection to the printer. Nothing from the printer is ever stored here. And it closes the app
+// off from all other pages when a model is to be sliced, because only then may the slicer's threads share their memory.
 const STORE = 'u1-app-2';
 const scope = new URL(self.registration.scope).pathname;
 /** Where the printer's pages seem to be. The rest of this web address belongs to others, so they live below the app. */
 const root = `${scope}printer`;
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== STORE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// Other apps can live at this web address, and the app itself keeps a model of its own (`src/slicer/kept.ts`). Only what is left of older versions goes.
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^u1-app-/.test(k) && k !== STORE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   if (request.destination === 'iframe') return e.respondWith(printerPage(e, url));
-  e.respondWith(inFrame(e.clientId).then((yes) => (yes ? printer(request, url) : own(request, url))));
+  if (SLICER.test(url.pathname)) return e.respondWith(slicer(request));
+  e.respondWith(inFrame(e.clientId).then((yes) => (!yes ? own(request, url) : request.destination === 'worker' ? printer(request, url).then(strictly) : printer(request, url))));
 });
 
 // --- The app itself ---
 
 function own(request, url) {
   if (request.method !== 'GET' || !url.pathname.startsWith(scope)) return fetch(request);
-  return url.pathname.startsWith(`${scope}assets/`) ? stored(request) : newest(request);
+  return url.pathname.startsWith(`${scope}assets/`) ? stored(request) : request.mode === 'navigate' && isAlone(url) ? newest(request).then((res) => withHeaders(res, ALONE)) : newest(request);
 }
 
 /** Files whose name changes with every version: once stored they are always right. */
@@ -37,11 +40,12 @@ async function stored(request) {
 /** The page itself: the newest version when it comes quickly, otherwise the stored one. */
 async function newest(request) {
   const store = await caches.open(STORE);
-  const old = await store.match(request, { ignoreSearch: true });
+  const name = request.url.split('?')[0];
+  const old = await store.match(name);
   try {
     const res = await fetch(request, old ? { signal: AbortSignal.timeout(3000) } : {});
     if (res.ok && request.mode === 'navigate' && old && (await old.clone().text()) !== (await res.clone().text())) await dropFiles(store);
-    if (res.ok && !/\.exe$/.test(new URL(request.url).pathname)) await store.put(request, res.clone());
+    if (res.ok && !/\.exe$/.test(name)) await store.put(name, res.clone());
     return res;
   } catch (err) {
     if (old) return old;
@@ -49,9 +53,38 @@ async function newest(request) {
   }
 }
 
-/** A new version arrived: the files of the previous one are of no use any more. */
+/** A new version arrived: the files of the previous one are of no use any more. Only the slicer itself hardly ever changes, and it is large. */
 async function dropFiles(store) {
-  for (const r of await store.keys()) if (new URL(r.url).pathname.startsWith(`${scope}assets/`)) await store.delete(r);
+  for (const r of await store.keys()) if (new URL(r.url).pathname.startsWith(`${scope}assets/`) && !ENGINE.test(r.url)) await store.delete(r);
+}
+
+// --- The slicer ---
+
+const SLICER = new RegExp(`^${scope}assets/(slicer|orca-engine)-`);
+const ENGINE = /\/orca-engine-[^/]+$/;
+/** The app asks for its page like this when a model is to be sliced. See `src/slicer/alone.ts`. */
+const isAlone = (url) => url.searchParams.has('model');
+/** Threads may share memory only on a page that arrives with these two. Whatever hosts the app need not know about them. */
+const STRICT = { 'cross-origin-embedder-policy': 'require-corp' };
+const ALONE = { ...STRICT, 'cross-origin-opener-policy': 'same-origin' };
+/** What the slicer may do: run, and read its own files, which are public anyway. It makes small pieces of code while it runs, so it needs that word. */
+const HERE = `${self.registration.scope}assets/`;
+const RIGHTS = { ...STRICT, 'content-security-policy': `default-src 'none'; script-src ${HERE} 'unsafe-eval'; worker-src blob:; connect-src ${HERE}` };
+
+async function slicer(request) {
+  const res = await stored(request);
+  if (ENGINE.test(request.url)) {
+    const store = await caches.open(STORE);
+    for (const r of await store.keys()) if (ENGINE.test(r.url) && r.url !== request.url) await store.delete(r);
+  }
+  return /\/worker\.js$/.test(request.url) ? withHeaders(res, RIGHTS) : res;
+}
+
+function withHeaders(res, more) {
+  if (!res.body) return res;
+  const headers = new Headers(res.headers);
+  for (const [name, value] of Object.entries(more)) headers.set(name, value);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 // --- The printer's pages ---
@@ -62,8 +95,10 @@ async function dropFiles(store) {
  */
 const RULES = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
-/** Pages in the frame, and whatever works for them. The app itself has no frames and no workers of its own. */
+/** Pages in the frame, and whatever works for them. The app itself has no frames of its own, and of its threads only the slicer asks for anything. */
 const frames = new Map();
+/** Windows with the app in them. */
+const apps = async () => (await self.clients.matchAll({ type: 'window' })).filter((c) => c.frameType !== 'nested');
 
 async function inFrame(id) {
   if (!id) return false;
@@ -74,9 +109,12 @@ async function inFrame(id) {
   return frames.get(id);
 }
 
+/** Inside a page that is closed off from all others, frames and their workers have to say that they are as strict. */
+const strictly = async (res) => ((await apps()).some((c) => isAlone(new URL(c.url))) ? withHeaders(res, STRICT) : res);
+
 async function printerPage(e, url) {
   if (e.resultingClientId) frames.set(e.resultingClientId, true);
-  const res = await printer(e.request, url);
+  const res = await strictly(await printer(e.request, url));
   if (!/^text\/html/i.test(res.headers.get('content-type') ?? '')) return res;
   const page = await res.text();
   const first = page.match(/<head[^>]*>/i) ?? page.match(/<html[^>]*>/i) ?? page.match(/<!doctype[^>]*>/i);
@@ -89,8 +127,8 @@ async function printerPage(e, url) {
 
 /** Asks the app to fetch something from the printer. The content is taken from it piece by piece, as it is needed. */
 async function printer(request, url) {
-  const apps = (await self.clients.matchAll({ type: 'window' })).filter((c) => c.frameType !== 'nested');
-  const app = apps.find((c) => c.focused) ?? apps.find((c) => c.visibilityState === 'visible') ?? apps[0];
+  const all = await apps();
+  const app = all.find((c) => c.focused) ?? all.find((c) => c.visibilityState === 'visible') ?? all[0];
   if (!app) return new Response('', { status: 503 });
   const body = request.method === 'GET' || request.method === 'HEAD' ? null : await request.arrayBuffer();
   const { port1: port, port2 } = new MessageChannel();

@@ -1,5 +1,9 @@
 U1 phone app is built with the work of others. These are their licences.
 
+The slicer is a program of its own beside the app: Snapmaker Orca 2.4.3, built for browsers by the project Cloud Slicer,
+under the GNU Affero General Public License, version 3. Its files are its source. The app's page for a new model leads to
+them, and to the notes that name everything in them.
+
 ==============================================================================
 react
 react-dom
