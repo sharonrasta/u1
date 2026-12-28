@@ -1,0 +1,303 @@
+/* The look of the app: one sheet under a dark strip, graphite and white, and blue for what to do next. */
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./google-sans-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./google-sans-hebrew.woff2') format('woff2');
+  unicode-range: U+0307-0308, U+0591-05C7, U+05D0-05EA, U+05F0-05F4, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --black: #0d1012;
+  --ground: #171b1f;
+  --raised: #22282d;
+  --control: #2e353b;
+  --held: #3b444b;
+  --ink: #f4f6f7;
+  --ink-2: #a0a8b0;
+  --go-key: #1a6ff0;
+  --go: #6aa9ff;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #fff;
+    --raised: #f1f3f5;
+    --control: #e4e8eb;
+    --held: #d5dade;
+    --ink: #14171a;
+    --ink-2: #5d656e;
+    --go-key: #0b63e3;
+    --go: #0a5bd3;
+    color-scheme: light;
+  }
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--black);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  color: var(--ink);
+  font: 400 17px/1.4 'Google Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible,
+.key:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+main {
+  display: grid;
+  align-content: start;
+  gap: 30px;
+  min-height: calc(100vh - max(var(--sat), 8px));
+  margin-top: max(var(--sat), 8px);
+  /* On a wide screen the lines stay as long as on a phone, and the sheet still reaches both edges. */
+  padding: 26px max(20px, env(safe-area-inset-right, 0px), calc(50vw - 300px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px), calc(50vw - 300px));
+  border-radius: 30px 30px 0 0;
+  background: var(--ground);
+}
+main > * {
+  min-width: 0;
+}
+/* Behind the phone's clock it stays dark, whatever passes under it. */
+.cap {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--sat);
+  background: var(--black);
+}
+
+h1 {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+h2,
+h3 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+p {
+  text-wrap: pretty;
+}
+header p,
+.card p,
+.model p {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+.hint {
+  padding-inline: 18px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.hint:empty {
+  display: none;
+}
+
+.card,
+.model {
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--raised);
+}
+.scan {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.scan img {
+  flex: none;
+  padding: 12px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+}
+.group > h2 {
+  padding-inline: 18px;
+}
+.rows {
+  overflow: hidden;
+  padding-block: 6px;
+  border-radius: 28px;
+  background: var(--raised);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  padding: 6px 18px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-touch-callout: none;
+  transition: background 0.15s linear;
+}
+.row:active {
+  background: var(--control);
+}
+.out {
+  flex: none;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[dir='rtl'] .out {
+  scale: -1 1;
+}
+
+.key {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 22px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--control);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.15s linear, border-radius 0.35s cubic-bezier(0.42, 1.67, 0.21, 0.9), scale 0.35s cubic-bezier(0.42, 1.67, 0.21, 0.9);
+}
+.key:active {
+  border-radius: 16px;
+  background: var(--held);
+  scale: 0.97;
+}
+.key.is-main {
+  background: var(--go-key);
+  color: #fff;
+}
+.key[aria-disabled='true'] {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.key input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.quiet {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.model {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.model > div {
+  flex: 1;
+  min-width: 0;
+}
+.model img {
+  flex: none;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background: var(--control);
+  object-fit: contain;
+}
+/* A name in another direction still begins where everything else does. */
+.model h3 {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+[dir='rtl'] .model h3 {
+  text-align: right;
+}
+.model #next {
+  margin-top: 10px;
+  color: var(--ink);
+}
+#colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 0;
+  list-style: none;
+}
+#colours:empty {
+  display: none;
+}
+#colours li {
+  width: 22px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border-radius: 11px;
+}
+
+.gauge {
+  overflow: hidden;
+  height: 8px;
+  margin-bottom: 14px;
+  border-radius: 4px;
+  background: var(--control);
+}
+.gauge i {
+  display: block;
+  width: var(--full, 0%);
+  height: 100%;
+  border-radius: 4px;
+  background: var(--go);
+}
+
+@media (max-width: 359px) {
+  .model {
+    align-items: start;
+    gap: 14px;
+  }
+  .model img {
+    width: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
